@@ -1,92 +1,282 @@
-/* B5: Sparse matrix using circular row and column linked lists.
-   Head nodes are created for max(rows, cols), plus one master head node. */
+/*
+    B5. Sparse Matrix with Linked Lists
+
+    Using the textbook's representation:
+    • Create a head node for each row and column, and an entry node for each nonzero
+    term.
+    • Use circular row and column lists, and a tag field with a union.
+    The program should:
+
+    1. Read rows cols terms, followed by the triples in row-major order.
+    2. Build the structure with an hdnode[] array.
+    3. Print the matrix row by row by walking the row lists, printing the zeros too.
+    4. Print the number of nodes you allocated and check that it equals max(rows, cols) +
+    terms + 1.
+    5. Print, for each column, the sum of its entries by walking the column lists.
+    
+ */
+
+
 #include <stdio.h>
 #include <stdlib.h>
 
-typedef struct Node Node;
-struct Node {
+#define HEAD 0
+#define ENTRY 1
+
+typedef struct matrixnode *matrixpointer;
+
+struct matrixnode
+{
+    matrixpointer right;
+    matrixpointer down;
     int tag;
-    union {
-        struct { int rows, cols, terms; Node *right, *down, *next; } head;
-        struct { int row, col, value; Node *right, *down; } entry;
+
+    union
+    {
+        matrixpointer next;
+
+        struct
+        {
+            int row;
+            int col;
+            int value;
+        } entry;
     } u;
 };
 
-Node *makeHead(void) {
-    Node *p = (Node *)malloc(sizeof(Node));
-    if (!p) { printf("Memory allocation failed.\n"); exit(1); }
-    p->tag = 1; p->u.head.right = p; p->u.head.down = p; p->u.head.next = p;
-    return p;
-}
-Node *makeEntry(int r, int c, int value) {
-    Node *p = (Node *)malloc(sizeof(Node));
-    if (!p) { printf("Memory allocation failed.\n"); exit(1); }
-    p->tag = 0; p->u.entry.row = r; p->u.entry.col = c; p->u.entry.value = value;
-    p->u.entry.right = p; p->u.entry.down = p; return p;
-}
-int main(void) {
-    int rows, cols, terms, i, r, c, value, max, allocated = 0;
-    Node **hdnode, *master;
-    printf("Enter rows, columns and nonzero terms: ");
-    scanf("%d%d%d", &rows, &cols, &terms);
-    if (rows <= 0 || cols <= 0 || terms < 0 || terms > rows * cols) {
-        printf("Invalid dimensions or term count.\n"); return 0;
-    }
-    max = (rows > cols) ? rows : cols;
-    hdnode = (Node **)malloc((max + 1) * sizeof(Node *));
-    master = makeHead(); allocated++;
-    master->u.head.rows = rows; master->u.head.cols = cols; master->u.head.terms = terms;
-    hdnode[0] = master;
-    for (i = 1; i <= max; i++) { hdnode[i] = makeHead(); allocated++; }
-    if (max == 0) master->u.head.next = master;
-    else master->u.head.next = hdnode[1];
-    hdnode[max]->u.head.next = master;
+int nodeCount = 0;
 
-    for (i = 0; i < terms; i++) {
-        Node *p, *last;
-        printf("Enter row column value (0-based): ");
-        scanf("%d%d%d", &r, &c, &value);
-        if (r < 0 || r >= rows || c < 0 || c >= cols || value == 0) {
-            printf("Invalid nonzero term. Try again.\n"); i--; continue;
-        }
-        p = makeEntry(r, c, value); allocated++;
-        /* Insert at the end of the row's circular list. */
-        last = hdnode[r + 1];
-        while (last->u.head.right != hdnode[r + 1]) last = last->u.entry.right;
-        last->u.entry.right = p; p->u.entry.right = hdnode[r + 1];
-        /* Insert at the end of the column's circular list. */
-        last = hdnode[c + 1];
-        while (last->u.head.down != hdnode[c + 1]) last = last->u.entry.down;
-        last->u.entry.down = p; p->u.entry.down = hdnode[c + 1];
+/* Create a new node */
+matrixpointer createNode()
+{
+    matrixpointer temp;
+
+    temp = (matrixpointer)malloc(sizeof(struct matrixnode));
+
+    if (temp == NULL)
+    {
+        printf("Memory allocation failed!\n");
+        exit(1);
     }
 
-    printf("\nMatrix:\n");
-    for (r = 0; r < rows; r++) {
-        Node *p = hdnode[r + 1]->u.head.right;
-        for (c = 0; c < cols; c++) {
-            if (p != hdnode[r + 1] && p->u.entry.col == c) {
-                printf("%5d", p->u.entry.value); p = p->u.entry.right;
-            } else printf("%5d", 0);
+    nodeCount++;
+    return temp;
+}
+
+/* Display the matrix row by row */
+void displayMatrix(matrixpointer hdnode[], int rows, int cols)
+{
+    int i, j;
+    matrixpointer temp;
+
+    printf("\nSparse Matrix:\n");
+
+    for (i = 0; i < rows; i++)
+    {
+        temp = hdnode[i]->right;
+
+        for (j = 0; j < cols; j++)
+        {
+            if (temp != hdnode[i] &&
+                temp->u.entry.col == j)
+            {
+                printf("%5d", temp->u.entry.value);
+                temp = temp->right;
+            }
+            else
+            {
+                printf("%5d", 0);
+            }
         }
+
         printf("\n");
     }
-    printf("\nAllocated nodes = %d\nExpected nodes = %d\n",
-           allocated, (rows > cols ? rows : cols) + terms + 1);
-    if (allocated == max + terms + 1) printf("Node count is correct.\n");
-    else printf("Node count does not match.\n");
+}
 
-    printf("\nColumn sums:\n");
-    for (c = 0; c < cols; c++) {
-        int sum = 0; Node *p = hdnode[c + 1]->u.head.down;
-        while (p != hdnode[c + 1]) { sum += p->u.entry.value; p = p->u.entry.down; }
-        printf("Column %d sum = %d\n", c, sum);
+/* Find sum of every column */
+void columnSum(matrixpointer hdnode[], int rows, int cols)
+{
+    int i, sum;
+    matrixpointer temp;
+
+    printf("\nColumn Sums:\n");
+
+    for (i = 0; i < cols; i++)
+    {
+        sum = 0;
+        temp = hdnode[i]->down;
+
+        while (temp != hdnode[i])
+        {
+            sum = sum + temp->u.entry.value;
+            temp = temp->down;
+        }
+
+        printf("Column %d = %d\n", i, sum);
     }
-    /* Free entry nodes by traversing row lists, then free all head nodes. */
-    for (r = 0; r < rows; r++) {
-        Node *p = hdnode[r + 1]->u.head.right;
-        while (p != hdnode[r + 1]) { Node *temp = p; p = p->u.entry.right; free(temp); }
+}
+
+/* Free all allocated nodes */
+void freeMatrix(matrixpointer hdnode[], int max)
+{
+    int i;
+    matrixpointer temp, next;
+
+    /* Free entry nodes using row lists */
+    for (i = 0; i < max; i++)
+    {
+        temp = hdnode[i]->right;
+
+        while (temp != hdnode[i])
+        {
+            next = temp->right;
+            free(temp);
+            temp = next;
+        }
     }
-    for (i = 0; i <= max; i++) free(hdnode[i]);
+
+    /* Free head nodes */
+    for (i = 0; i < max; i++)
+    {
+        free(hdnode[i]);
+    }
+
+    /* Free master node */
+    free(hdnode[max]);
+
     free(hdnode);
+}
+
+int main()
+{
+    int rows, cols, terms;
+    int i, r, c, value;
+    int max;
+
+    matrixpointer *hdnode;
+    matrixpointer *lastRow;
+    matrixpointer *lastCol;
+    matrixpointer temp;
+
+    printf("Enter number of rows, columns and terms: ");
+    scanf("%d %d %d", &rows, &cols, &terms);
+
+    if (rows <= 0 || cols <= 0 || terms < 0 ||
+        terms > rows * cols)
+    {
+        printf("Invalid matrix size or number of terms.\n");
+        return 1;
+    }
+
+    max = (rows > cols) ? rows : cols;
+
+    /* Allocate head node array */
+    hdnode = (matrixpointer *)malloc(
+        (max + 1) * sizeof(matrixpointer));
+
+    lastRow = (matrixpointer *)malloc(
+        max * sizeof(matrixpointer));
+
+    lastCol = (matrixpointer *)malloc(
+        max * sizeof(matrixpointer));
+
+    if (hdnode == NULL || lastRow == NULL || lastCol == NULL)
+    {
+        printf("Memory allocation failed!\n");
+        return 1;
+    }
+
+    /* Create head nodes */
+    for (i = 0; i < max; i++)
+    {
+        hdnode[i] = createNode();
+
+        hdnode[i]->tag = HEAD;
+        hdnode[i]->right = hdnode[i];
+        hdnode[i]->down = hdnode[i];
+
+        hdnode[i]->u.next = NULL;
+
+        lastRow[i] = hdnode[i];
+        lastCol[i] = hdnode[i];
+    }
+
+    /* Create master node */
+    hdnode[max] = createNode();
+    hdnode[max]->tag = HEAD;
+
+    if (max == 0)
+    {
+        hdnode[max]->u.next = hdnode[max];
+    }
+    else
+    {
+        hdnode[max]->u.next = hdnode[0];
+
+        for (i = 0; i < max - 1; i++)
+        {
+            hdnode[i]->u.next = hdnode[i + 1];
+        }
+
+        hdnode[max - 1]->u.next = hdnode[max];
+    }
+
+    /* Read and create entry nodes */
+    printf("\nEnter the non-zero terms (row column value):\n");
+
+    for (i = 0; i < terms; i++)
+    {
+        scanf("%d %d %d", &r, &c, &value);
+
+        if (r < 0 || r >= rows ||
+            c < 0 || c >= cols || value == 0)
+        {
+            printf("Invalid entry!\n");
+            free(lastRow);
+            free(lastCol);
+            freeMatrix(hdnode, max);
+            return 1;
+        }
+
+        temp = createNode();
+
+        temp->tag = ENTRY;
+        temp->u.entry.row = r;
+        temp->u.entry.col = c;
+        temp->u.entry.value = value;
+
+        /* Insert into row circular list */
+        temp->right = hdnode[r];
+        lastRow[r]->right = temp;
+        lastRow[r] = temp;
+
+        /* Insert into column circular list */
+        temp->down = hdnode[c];
+        lastCol[c]->down = temp;
+        lastCol[c] = temp;
+    }
+
+    /* Display matrix */
+    displayMatrix(hdnode, rows, cols);
+
+    /* Display allocated node count */
+    printf("\nAllocated Nodes = %d\n", nodeCount);
+
+    printf("Expected Nodes = %d\n", max + terms + 1);
+
+    if (nodeCount == max + terms + 1)
+        printf("Node count is correct.\n");
+    else
+        printf("Node count is incorrect.\n");
+
+    /* Display column sums */
+    columnSum(hdnode, rows, cols);
+
+    free(lastRow);
+    free(lastCol);
+
+    freeMatrix(hdnode, max);
+
     return 0;
 }
+
