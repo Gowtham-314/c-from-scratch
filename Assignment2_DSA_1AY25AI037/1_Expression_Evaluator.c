@@ -13,258 +13,424 @@
 
  */
 
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <ctype.h>
 
-#define MAX 500
+#define INITIAL_CAPACITY 4
 
-// Dynamic stack for operators
-typedef struct {
+/* Dynamic character stack for conversion */
+typedef struct
+{
     char *data;
     int top;
     int capacity;
-} Stack;
+} CharStack;
 
-// Initialize stack
-void initialize(Stack *s) {
+/* Dynamic integer stack for evaluation */
+typedef struct
+{
+    int *data;
+    int top;
+    int capacity;
+} IntStack;
+
+/* Initialize character stack */
+void initCharStack(CharStack *s)
+{
+    s->data = malloc(INITIAL_CAPACITY * sizeof(char));
+
+    if (s->data == NULL)
+        exit(1);
+
     s->top = -1;
-    s->capacity = 4;
-    s->data = (char *)malloc(s->capacity * sizeof(char));
+    s->capacity = INITIAL_CAPACITY;
 }
 
-// Push operator into stack
-void push(Stack *s, char ch) {
-    if (s->top == s->capacity - 1) {
-        int old = s->capacity;
-        char *temp = (char *)realloc(
-            s->data, s->capacity * 2 * sizeof(char));
+/* Initialize integer stack */
+void initIntStack(IntStack *s)
+{
+    s->data = malloc(INITIAL_CAPACITY * sizeof(int));
 
-        if (temp == NULL) {
-            printf("Memory allocation failed\n");
-            exit(1);
-        }
+    if (s->data == NULL)
+        exit(1);
 
-        s->data = temp;
-        s->capacity = s->capacity * 2;
+    s->top = -1;
+    s->capacity = INITIAL_CAPACITY;
+}
 
-        printf("stack grew from %d to %d\n",
-               old, s->capacity);
+/* Grow character stack */
+void growCharStack(CharStack *s)
+{
+    int oldCapacity = s->capacity;
+    int newCapacity = oldCapacity * 2;
+
+    char *temp = realloc(s->data, newCapacity * sizeof(char));
+
+    if (temp == NULL)
+    {
+        printf("Memory allocation failed!\n");
+        exit(1);
     }
 
-    s->data[++s->top] = ch;
+    s->data = temp;
+    s->capacity = newCapacity;
+
+    printf("Stack grew from %d to %d\n",
+           oldCapacity, newCapacity);
 }
 
-// Pop operator
-char pop(Stack *s) {
+/* Grow integer stack */
+void growIntStack(IntStack *s)
+{
+    int oldCapacity = s->capacity;
+    int newCapacity = oldCapacity * 2;
+
+    int *temp = realloc(s->data, newCapacity * sizeof(int));
+
+    if (temp == NULL)
+    {
+        printf("Memory allocation failed!\n");
+        exit(1);
+    }
+
+    s->data = temp;
+    s->capacity = newCapacity;
+
+    printf("Stack grew from %d to %d\n",
+           oldCapacity, newCapacity);
+}
+
+/* Push character */
+void pushChar(CharStack *s, char value)
+{
+    if (s->top == s->capacity - 1)
+        growCharStack(s);
+
+    s->data[++s->top] = value;
+}
+
+/* Pop character */
+char popChar(CharStack *s)
+{
     return s->data[s->top--];
 }
 
-// Return top element
-char peek(Stack *s) {
-    return s->data[s->top];
+/* Push integer */
+void pushInt(IntStack *s, int value)
+{
+    if (s->top == s->capacity - 1)
+        growIntStack(s);
+
+    s->data[++s->top] = value;
 }
 
-// isp: In-stack priority
-int isp(char ch) {
-    if (ch == '(')
-        return 0;
-
-    if (ch == '+' || ch == '-')
-        return 1;
-
-    if (ch == '*' || ch == '/' || ch == '%')
-        return 2;
-
-    return -1;
+/* Pop integer */
+int popInt(IntStack *s)
+{
+    return s->data[s->top--];
 }
 
-// icp: Incoming priority
-int icp(char ch) {
-    return isp(ch);
-}
-
-// Display operator stack
-void displayStack(Stack *s) {
+/* Print character stack */
+void printCharStack(CharStack *s)
+{
     int i;
 
-    printf("Stack: ");
-
     if (s->top == -1)
-        printf("EMPTY");
+    {
+        printf("Empty");
+        return;
+    }
 
     for (i = 0; i <= s->top; i++)
         printf("%c ", s->data[i]);
+}
 
+/* Print integer stack */
+void printIntStack(IntStack *s)
+{
+    int i;
+
+    if (s->top == -1)
+    {
+        printf("Empty");
+        return;
+    }
+
+    for (i = 0; i <= s->top; i++)
+        printf("%d ", s->data[i]);
+}
+
+/* Operator precedence */
+int precedence(char op)
+{
+    if (op == '+' || op == '-')
+        return 1;
+
+    if (op == '*' || op == '/' || op == '%')
+        return 2;
+
+    return 0;
+}
+
+/* Check whether character is an operator */
+int isOperator(char ch)
+{
+    return ch == '+' || ch == '-' ||
+           ch == '*' || ch == '/' || ch == '%';
+}
+
+/* Display conversion trace */
+void conversionRow(char token, CharStack *s)
+{
+    printf("%-12c", token);
+    printCharStack(s);
     printf("\n");
 }
 
-// Convert infix to postfix
-int infixToPostfix(char infix[], char postfix[]) {
-    Stack s;
-    int i, k = 0;
+/* Infix to postfix conversion */
+int infixToPostfix(char infix[], char postfix[])
+{
+    CharStack s;
+    int i, j = 0;
     int balance = 0;
-    int expectOperand = 1;
 
-    initialize(&s);
+    initCharStack(&s);
 
-    for (i = 0; infix[i] != '\0'; i++) {
+    printf("\nINFIX TO POSTFIX CONVERSION\n");
+    printf("-----------------------------------\n");
+    printf("%-12s%s\n", "Token", "Stack (bottom to top)");
+    printf("-----------------------------------\n");
+
+    for (i = 0; infix[i] != '\0'; i++)
+    {
         char ch = infix[i];
 
         if (isspace((unsigned char)ch))
             continue;
 
-        if (isdigit((unsigned char)ch)) {
-            if (!expectOperand) {
-                printf("Invalid expression\n");
-                free(s.data);
-                return 0;
-            }
-
-            postfix[k++] = ch;
-            postfix[k++] = ' ';
-            expectOperand = 0;
+        if (isdigit((unsigned char)ch))
+        {
+            postfix[j++] = ch;
+            postfix[j++] = ' ';
         }
-
-        else if (ch == '(') {
-            if (!expectOperand) {
-                printf("Invalid expression\n");
-                free(s.data);
-                return 0;
-            }
-
-            push(&s, ch);
+        else if (ch == '(')
+        {
+            pushChar(&s, ch);
             balance++;
         }
-
-        else if (ch == ')') {
-            if (balance == 0 || expectOperand) {
-                printf("Unbalanced parentheses\n");
-                free(s.data);
-                return 0;
-            }
-
-            while (s.top != -1 && peek(&s) != '(') {
-                postfix[k++] = pop(&s);
-                postfix[k++] = ' ';
-            }
-
-            pop(&s);
+        else if (ch == ')')
+        {
             balance--;
-            expectOperand = 0;
-        }
 
-        else if (ch == '+' || ch == '-' ||
-                 ch == '*' || ch == '/' || ch == '%') {
-
-            if (expectOperand) {
-                printf("Invalid expression\n");
+            if (balance < 0)
+            {
+                printf("%-12cInvalid parentheses\n", ch);
                 free(s.data);
                 return 0;
             }
 
-            while (s.top != -1 &&
-                   peek(&s) != '(' &&
-                   isp(peek(&s)) >= icp(ch)) {
-
-                postfix[k++] = pop(&s);
-                postfix[k++] = ' ';
+            while (s.top != -1 && s.data[s.top] != '(')
+            {
+                postfix[j++] = popChar(&s);
+                postfix[j++] = ' ';
             }
 
-            push(&s, ch);
-            expectOperand = 1;
+            if (s.top != -1)
+                popChar(&s);
         }
+        else if (isOperator(ch))
+        {
+            while (s.top != -1 &&
+                   s.data[s.top] != '(' &&
+                   precedence(s.data[s.top]) >= precedence(ch))
+            {
+                postfix[j++] = popChar(&s);
+                postfix[j++] = ' ';
+            }
 
-        else {
-            printf("Invalid character\n");
+            pushChar(&s, ch);
+        }
+        else
+        {
+            printf("\nInvalid character: %c\n", ch);
             free(s.data);
             return 0;
         }
 
-        printf("Token: %c\n", ch);
-        displayStack(&s);
+        conversionRow(ch, &s);
     }
 
-    if (balance != 0 || expectOperand) {
-        printf("Unbalanced parentheses or invalid expression\n");
+    if (balance != 0)
+    {
+        printf("\nUnbalanced parentheses!\n");
         free(s.data);
         return 0;
     }
 
-    while (s.top != -1) {
-        postfix[k++] = pop(&s);
-        postfix[k++] = ' ';
+    while (s.top != -1)
+    {
+        char op = popChar(&s);
+
+        if (op == '(')
+        {
+            printf("\nUnbalanced parentheses!\n");
+            free(s.data);
+            return 0;
+        }
+
+        postfix[j++] = op;
+        postfix[j++] = ' ';
     }
 
-    postfix[k] = '\0';
+    postfix[j] = '\0';
+
+    printf("%-12s", "END");
+    printCharStack(&s);
+    printf("\n");
 
     free(s.data);
 
     return 1;
 }
 
-// Evaluate postfix using second stack
-int evaluatePostfix(char postfix[], int *answer) {
-    int stack[MAX];
-    int top = -1;
-    char copy[MAX];
+/* Apply an operator */
+int calculate(int a, int b, char op)
+{
+    switch (op)
+    {
+        case '+': return a + b;
+        case '-': return a - b;
+        case '*': return a * b;
+
+        case '/':
+            if (b == 0)
+            {
+                printf("\nDivision by zero!\n");
+                exit(1);
+            }
+            return a / b;
+
+        case '%':
+            if (b == 0)
+            {
+                printf("\nModulo by zero!\n");
+                exit(1);
+            }
+            return a % b;
+    }
+
+    return 0;
+}
+
+/* Postfix evaluation */
+int evaluatePostfix(char postfix[])
+{
+    IntStack s;
+    char copy[300];
     char *token;
+    int a, b, result;
+
+    initIntStack(&s);
+
+    printf("\nPOSTFIX EVALUATION\n");
+    printf("-----------------------------------\n");
+    printf("%-12s%s\n", "Token", "Stack (bottom to top)");
+    printf("-----------------------------------\n");
 
     strcpy(copy, postfix);
-
     token = strtok(copy, " ");
 
-    while (token != NULL) {
+    while (token != NULL)
+    {
+        if (isdigit((unsigned char)token[0]))
+        {
+            pushInt(&s, token[0] - '0');
+        }
+        else if (isOperator(token[0]))
+        {
+            if (s.top < 1)
+            {
+                printf("\nInvalid postfix expression!\n");
+                free(s.data);
+                exit(1);
+            }
 
-        if (isdigit((unsigned char)token[0])) {
-            stack[++top] = token[0] - '0';
+            b = popInt(&s);
+            a = popInt(&s);
+
+            result = calculate(a, b, token[0]);
+            pushInt(&s, result);
         }
 
-        else {
-            int a, b, result;
+        printf("%-12s", token);
+        printIntStack(&s);
+        printf("\n");
+
+        token = strtok(NULL, " ");
+    }
+
+    if (s.top != 0)
+    {
+        printf("\nInvalid postfix expression!\n");
+        free(s.data);
+        exit(1);
+    }
+
+    result = popInt(&s);
+    free(s.data);
+
+    return result;
+}
+
+int postfixToPrefix(const char postfix[], char prefix[])
+{
+    char copy[300];
+    char stack[100][300];
+    char combined[300];
+    char *token;
+    int top = -1;
+
+    strcpy(copy, postfix);
+    token = strtok(copy, " ");
+
+    while (token != NULL)
+    {
+        if (isdigit((unsigned char)token[0]) && token[1] == '\0')
+        {
+            if (top + 1 >= 100)
+                return 0;
+
+            stack[++top][0] = token[0];
+            stack[top][1] = '\0';
+        }
+        else if (isOperator(token[0]) && token[1] == '\0')
+        {
+            int length;
 
             if (top < 1)
                 return 0;
 
-            b = stack[top--];
-            a = stack[top--];
+            length = snprintf(
+                combined,
+                sizeof(combined),
+                "%c %s %s",
+                token[0],
+                stack[top - 1],
+                stack[top]
+            );
+            if (length < 0 || (size_t)length >= sizeof(combined))
+                return 0;
 
-            switch (token[0]) {
-                case '+': result = a + b; break;
-                case '-': result = a - b; break;
-                case '*': result = a * b; break;
-
-                case '/':
-                    if (b == 0) {
-                        printf("Division by zero\n");
-                        return 0;
-                    }
-                    result = a / b;
-                    break;
-
-                case '%':
-                    if (b == 0) {
-                        printf("Division by zero\n");
-                        return 0;
-                    }
-                    result = a % b;
-                    break;
-
-                default:
-                    return 0;
-            }
-
-            stack[++top] = result;
+            top -= 2;
+            strcpy(stack[++top], combined);
         }
-
-        printf("Token: %s\n", token);
-
-        printf("Stack: ");
-        for (int i = 0; i <= top; i++)
-            printf("%d ", stack[i]);
-
-        printf("\n");
+        else
+        {
+            return 0;
+        }
 
         token = strtok(NULL, " ");
     }
@@ -272,151 +438,36 @@ int evaluatePostfix(char postfix[], int *answer) {
     if (top != 0)
         return 0;
 
-    *answer = stack[top];
-
+    strcpy(prefix, stack[0]);
     return 1;
 }
 
-// Convert infix to prefix (bonus)
-void infixToPrefix(char infix[], char prefix[]) {
-    char reverse[MAX], postfix[MAX];
-    char copy[MAX];
-    char *tokens[MAX];
-    int i, k = 0, count = 0;
-
-    int n = strlen(infix);
-
-    // Reverse infix and interchange brackets
-    for (i = n - 1; i >= 0; i--) {
-        if (infix[i] == '(')
-            reverse[k++] = ')';
-
-        else if (infix[i] == ')')
-            reverse[k++] = '(';
-
-        else
-            reverse[k++] = infix[i];
-    }
-
-    reverse[k] = '\0';
-
-    // Convert reversed expression
-    if (!infixToPostfixPrefix(reverse, postfix)) {
-        strcpy(prefix, "Not available");
-        return;
-    }
-
-    strcpy(copy, postfix);
-
-    char *t = strtok(copy, " ");
-
-    while (t != NULL) {
-        tokens[count++] = t;
-        t = strtok(NULL, " ");
-    }
-
-    prefix[0] = '\0';
-
-    // Reverse postfix tokens to obtain prefix
-    for (i = count - 1; i >= 0; i--) {
-        strcat(prefix, tokens[i]);
-        strcat(prefix, " ");
-    }
-}
-
-// Helper for prefix conversion
-int infixToPostfixPrefix(char infix[], char postfix[]) {
-    Stack s;
-    int i, k = 0;
-    initialize(&s);
-
-    for (i = 0; infix[i] != '\0'; i++) {
-        char ch = infix[i];
-
-        if (isspace((unsigned char)ch))
-            continue;
-
-        if (isdigit((unsigned char)ch)) {
-            postfix[k++] = ch;
-            postfix[k++] = ' ';
-        }
-
-        else if (ch == '(') {
-            push(&s, ch);
-        }
-
-        else if (ch == ')') {
-            while (s.top != -1 && peek(&s) != '(') {
-                postfix[k++] = pop(&s);
-                postfix[k++] = ' ';
-            }
-
-            if (s.top == -1) {
-                free(s.data);
-                return 0;
-            }
-
-            pop(&s);
-        }
-
-        else {
-            while (s.top != -1 &&
-                   peek(&s) != '(' &&
-                   isp(peek(&s)) > icp(ch)) {
-
-                postfix[k++] = pop(&s);
-                postfix[k++] = ' ';
-            }
-
-            push(&s, ch);
-        }
-    }
-
-    while (s.top != -1) {
-        if (peek(&s) == '(') {
-            free(s.data);
-            return 0;
-        }
-
-        postfix[k++] = pop(&s);
-        postfix[k++] = ' ';
-    }
-
-    postfix[k] = '\0';
-    free(s.data);
-
-    return 1;
-}
-
-// Main function
-int main() {
-    char infix[MAX];
-    char postfix[MAX];
-    char prefix[MAX];
+/* Main function */
+int main()
+{
+    char infix[100];
+    char postfix[300];
+    char prefix[300];
     int result;
 
     printf("Enter infix expression: ");
-    scanf("%499s", infix);
+    fgets(infix, sizeof(infix), stdin);
 
-    printf("\n--- INFIX TO POSTFIX ---\n");
-
-    if (infixToPostfix(infix, postfix)) {
-
-        printf("\nPostfix Expression: %s\n", postfix);
-
-        printf("\n--- POSTFIX EVALUATION ---\n");
-
-        if (evaluatePostfix(postfix, &result))
-            printf("\nResult = %d\n", result);
-        else
-            printf("\nInvalid postfix expression\n");
-
-        printf("\n--- PREFIX EXPRESSION ---\n");
-
-        infixToPrefix(infix, prefix);
-
-        printf("Prefix: %s\n", prefix);
+    if (!infixToPostfix(infix, postfix))
+    {
+        printf("Expression rejected.\n");
+        return 1;
     }
+
+    printf("\nPostfix Expression: %s\n", postfix);
+    if (postfixToPrefix(postfix, prefix))
+        printf("Prefix Expression: %s\n", prefix);
+    else
+        printf("Unable to generate prefix expression.\n");
+
+    result = evaluatePostfix(postfix);
+
+    printf("\nFinal Result = %d\n", result);
 
     return 0;
 }
