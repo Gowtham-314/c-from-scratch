@@ -16,13 +16,11 @@
 
 #define INITIAL_SIZE 4
 
-// Structure for a print job
 struct Job {
     int id;
     char name[50];
 };
 
-// Structure for circular queue
 struct Queue {
     struct Job *job;
     int front;
@@ -31,7 +29,6 @@ struct Queue {
     int capacity;
 };
 
-// Initialize queue
 void initialize(struct Queue *q) {
     q->capacity = INITIAL_SIZE;
     q->front = 0;
@@ -47,7 +44,6 @@ void initialize(struct Queue *q) {
     }
 }
 
-// Display queue elements
 void display(struct Queue *q) {
     int i, index;
 
@@ -67,7 +63,6 @@ void display(struct Queue *q) {
     }
 }
 
-// Double queue capacity
 void resize(struct Queue *q) {
     int i;
     int oldCapacity = q->capacity;
@@ -80,7 +75,6 @@ void resize(struct Queue *q) {
         exit(1);
     }
 
-    // Copy jobs in correct queue order
     for (i = 0; i < q->count; i++) {
         newJob[i] = q->job[
             (q->front + i) % oldCapacity
@@ -99,10 +93,8 @@ void resize(struct Queue *q) {
            oldCapacity, q->capacity);
 }
 
-// Add a print job
 void addJob(struct Queue *q) {
 
-    // Check whether queue is full
     if (q->count == q->capacity) {
         printf("\nQueue is full. Resizing...\n");
         resize(q);
@@ -113,7 +105,6 @@ void addJob(struct Queue *q) {
 
     printf("Enter Job Name: ");
 
-    // Read job name into a temporary variable
     char name[50];
     scanf(" %49[^\n]", name);
 
@@ -127,7 +118,6 @@ void addJob(struct Queue *q) {
     printf("Job added successfully\n");
 }
 
-// Process a print job
 void processJob(struct Queue *q) {
 
     if (q->count == 0) {
@@ -143,7 +133,6 @@ void processJob(struct Queue *q) {
 
     q->count--;
 
-    // Reset queue when empty
     if (q->count == 0) {
         q->front = 0;
         q->rear = -1;
@@ -152,7 +141,6 @@ void processJob(struct Queue *q) {
     printf("Job processed successfully\n");
 }
 
-// Display front, rear and capacity
 void showStatus(struct Queue *q) {
 
     if (q->count == 0) {
@@ -168,7 +156,6 @@ void showStatus(struct Queue *q) {
     printf("Capacity = %d\n", q->capacity);
 }
 
-// Main function
 int main() {
 
     struct Queue q;

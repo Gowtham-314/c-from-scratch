@@ -22,7 +22,6 @@ int top[MAX_STACKS];
 
 int n;
 
-// Display memory and stack information
 void display() {
     int i;
 
@@ -45,13 +44,11 @@ void display() {
     printf("\n");
 }
 
-// Shift stacks towards right
 void shiftRight(int start, int end) {
     int i, j;
 
     for (i = end; i >= start; i--) {
 
-        // Move stack elements one position right
         for (j = top[i]; j >= boundary[i]; j--) {
             memory[j + 1] = memory[j];
         }
@@ -61,13 +58,11 @@ void shiftRight(int start, int end) {
     }
 }
 
-// Shift stacks towards left
 void shiftLeft(int start, int end) {
     int i, j;
 
     for (i = start; i <= end; i++) {
 
-        // Move stack elements one position left
         for (j = boundary[i]; j <= top[i]; j++) {
             memory[j - 1] = memory[j];
         }
@@ -77,11 +72,9 @@ void shiftLeft(int start, int end) {
     }
 }
 
-// Check whether stack needs extra space
 int stack_full(int i) {
     int j;
 
-    // Check whether free space is available on right
     for (j = i + 1; j < n; j++) {
 
         if (top[j] + 1 < boundary[j + 1]) {
@@ -94,7 +87,6 @@ int stack_full(int i) {
         }
     }
 
-    // Check free space at the end of memory
     if (top[n - 1] < MEMORY_SIZE - 1 &&
         i < n - 1) {
 
@@ -105,7 +97,6 @@ int stack_full(int i) {
         return 1;
     }
 
-    // Check whether free space is available on left
     for (j = i - 1; j >= 0; j--) {
 
         if (boundary[j] >
@@ -124,7 +115,6 @@ int stack_full(int i) {
     return 0;
 }
 
-// Add an element into stack i
 void add(int i, int item) {
 
     if (i < 0 || i >= n) {
@@ -132,7 +122,6 @@ void add(int i, int item) {
         return;
     }
 
-    // Check whether stack has space
     if (top[i] + 1 >= boundary[i + 1]) {
 
         if (!stack_full(i))
@@ -146,7 +135,6 @@ void add(int i, int item) {
     printf("\n%d inserted into Stack %d\n", item, i);
 }
 
-// Delete an element from stack i
 void delete(int i) {
 
     if (i < 0 || i >= n) {
@@ -166,12 +154,10 @@ void delete(int i) {
     top[i]--;
 }
 
-// Main function
 int main() {
 
     int i, choice, stack, item;
 
-    // Initialize memory
     for (i = 0; i < MEMORY_SIZE; i++)
         memory[i] = -1;
 
@@ -183,7 +169,6 @@ int main() {
         return 0;
     }
 
-    // Divide memory equally among stacks
     for (i = 0; i <= n; i++)
         boundary[i] = (i * MEMORY_SIZE) / n;
 

@@ -19,13 +19,11 @@
 #include <stdlib.h>
 #include <string.h>
 
-// Node structure for singly linked list
 struct Node {
     int data;
     struct Node *next;
 };
 
-// Create a new node
 struct Node* createNode(int value) {
     struct Node *newnode;
 
@@ -42,7 +40,6 @@ struct Node* createNode(int value) {
     return newnode;
 }
 
-// Insert at front
 void insertFront(struct Node **head, int value) {
     struct Node *newnode = createNode(value);
 
@@ -52,7 +49,6 @@ void insertFront(struct Node **head, int value) {
     printf("Node inserted at front\n");
 }
 
-// Insert at end
 void insertEnd(struct Node **head, int value) {
     struct Node *newnode = createNode(value);
     struct Node *temp;
@@ -72,7 +68,6 @@ void insertEnd(struct Node **head, int value) {
     printf("Node inserted at end\n");
 }
 
-// Insert after a given key
 void insertAfter(struct Node *head, int key, int value) {
     struct Node *temp = head;
 
@@ -92,7 +87,6 @@ void insertAfter(struct Node *head, int key, int value) {
     printf("Node inserted successfully\n");
 }
 
-// Delete node by key
 void deleteKey(struct Node **head, int key) {
     struct Node *temp = *head;
     struct Node *prev = NULL;
@@ -102,7 +96,6 @@ void deleteKey(struct Node **head, int key) {
         return;
     }
 
-    // Delete first node
     if (temp->data == key) {
         *head = temp->next;
         free(temp);
@@ -111,7 +104,6 @@ void deleteKey(struct Node **head, int key) {
         return;
     }
 
-    // Search for the key
     while (temp != NULL && temp->data != key) {
         prev = temp;
         temp = temp->next;
@@ -122,7 +114,6 @@ void deleteKey(struct Node **head, int key) {
         return;
     }
 
-    // Delete middle or last node
     prev->next = temp->next;
 
     free(temp);
@@ -130,7 +121,6 @@ void deleteKey(struct Node **head, int key) {
     printf("Node deleted successfully\n");
 }
 
-// Search an element
 void search(struct Node *head, int key) {
     int position = 1;
 
@@ -147,7 +137,6 @@ void search(struct Node *head, int key) {
     printf("Element not found\n");
 }
 
-// Display linked list
 void display(struct Node *head) {
     if (head == NULL) {
         printf("List is empty\n");
@@ -164,7 +153,6 @@ void display(struct Node *head) {
     printf("NULL\n");
 }
 
-// Find length of linked list
 void length(struct Node *head) {
     int count = 0;
 
@@ -176,7 +164,6 @@ void length(struct Node *head) {
     printf("Length of list = %d\n", count);
 }
 
-// Reverse linked list using lead, middle and trail
 void invert(struct Node **head) {
     struct Node *lead = *head;
     struct Node *middle = NULL;
@@ -195,7 +182,6 @@ void invert(struct Node **head) {
     printf("Linked list inverted\n");
 }
 
-// Concatenate two linked lists
 void concatenate(struct Node **head1, struct Node *head2) {
     struct Node *temp;
 
@@ -214,7 +200,6 @@ void concatenate(struct Node **head1, struct Node *head2) {
     printf("Two lists concatenated\n");
 }
 
-// Free all linked list nodes
 void freeList(struct Node *head) {
     struct Node *temp;
 
@@ -225,17 +210,11 @@ void freeList(struct Node *head) {
     }
 }
 
-// ======================================
-// PART B: PALINDROME USING LINKED STACK
-// AND LINKED QUEUE
-// ======================================
-
 struct CharNode {
     char data;
     struct CharNode *next;
 };
 
-// Push into linked stack
 void push(struct CharNode **top, char ch) {
     struct CharNode *newnode;
 
@@ -252,7 +231,6 @@ void push(struct CharNode **top, char ch) {
     *top = newnode;
 }
 
-// Pop from linked stack
 char pop(struct CharNode **top) {
     struct CharNode *temp;
     char ch;
@@ -267,7 +245,6 @@ char pop(struct CharNode **top) {
     return ch;
 }
 
-// Insert into linked queue
 void enqueue(struct CharNode **front,
              struct CharNode **rear, char ch) {
 
@@ -292,7 +269,6 @@ void enqueue(struct CharNode **front,
     }
 }
 
-// Delete from linked queue
 char dequeue(struct CharNode **front,
              struct CharNode **rear) {
 
@@ -312,7 +288,6 @@ char dequeue(struct CharNode **front,
     return ch;
 }
 
-// Check palindrome
 void palindrome() {
     struct CharNode *top = NULL;
     struct CharNode *front = NULL;
@@ -324,14 +299,12 @@ void palindrome() {
     printf("Enter a word: ");
     scanf("%99s", word);
 
-    // Insert characters into stack and queue
     for (i = 0; word[i] != '\0'; i++) {
         push(&top, word[i]);
 
         enqueue(&front, &rear, word[i]);
     }
 
-    // Compare stack and queue characters
     while (top != NULL && front != NULL) {
 
         char a = pop(&top);
@@ -347,7 +320,6 @@ void palindrome() {
         printf("%s is Not a Palindrome\n", word);
 }
 
-// Main function
 int main() {
     struct Node *head1 = NULL;
     struct Node *head2 = NULL;
@@ -355,20 +327,11 @@ int main() {
     int choice, value, key;
 
     do {
-        printf("\n===== CHAIN TOOLKIT =====\n");
-
-        printf("1. Insert at Front\n");
-        printf("2. Insert at End\n");
-        printf("3. Insert After Key\n");
-        printf("4. Delete by Key\n");
-        printf("5. Search\n");
-        printf("6. Display\n");
-        printf("7. Length\n");
-        printf("8. Invert List\n");
-        printf("9. Create Second List\n");
-        printf("10. Concatenate Lists\n");
-        printf("11. Palindrome Check\n");
-        printf("12. Exit\n");
+		printf("\n===== CHAIN TOOLKIT =====\n");
+		printf("1. Insert at Front\t2. Insert at End\t3. Insert After Key\n");
+		printf("4. Delete by Key\t5. Search\t6. Display\n");
+		printf("7. Length\t\t8. Invert List\t9. Create Second List\n");
+		printf("10. Concatenate Lists\t11. Palindrome Check\t12. Exit\n");
 
         printf("Enter your choice: ");
         scanf("%d", &choice);

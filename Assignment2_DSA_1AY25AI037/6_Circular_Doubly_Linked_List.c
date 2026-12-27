@@ -20,8 +20,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-struct node
-{
+struct node {
     int data;
     struct node *llink;
     struct node *rlink;
@@ -29,15 +28,12 @@ struct node
 
 typedef struct node *NODE;
 
-/* Create a new node */
-NODE createNode(int value)
-{
+NODE createNode(int value) {
     NODE temp;
 
     temp = (NODE)malloc(sizeof(struct node));
 
-    if (temp == NULL)
-    {
+    if (temp == NULL) {
         printf("Memory allocation failed!\n");
         exit(1);
     }
@@ -49,9 +45,7 @@ NODE createNode(int value)
     return temp;
 }
 
-/* Initialize head node */
-NODE createHead()
-{
+NODE createHead() {
     NODE head;
 
     head = createNode(0);
@@ -62,9 +56,7 @@ NODE createHead()
     return head;
 }
 
-/* Insert newnode after node */
-void dinsert(NODE node, NODE newnode)
-{
+void dinsert(NODE node, NODE newnode) {
     newnode->rlink = node->rlink;
     newnode->llink = node;
 
@@ -72,17 +64,13 @@ void dinsert(NODE node, NODE newnode)
     node->rlink = newnode;
 }
 
-/* Delete a node */
-void ddelete(NODE head, NODE deleted)
-{
-    if (deleted == head)
-    {
+void ddelete(NODE head, NODE deleted) {
+    if (deleted == head) {
         printf("Cannot delete the head node!\n");
         return;
     }
 
-    if (deleted == NULL)
-    {
+    if (deleted == NULL) {
         printf("Invalid node!\n");
         return;
     }
@@ -95,23 +83,18 @@ void ddelete(NODE head, NODE deleted)
     free(deleted);
 }
 
-/* Display forward */
-void displayForward(NODE head)
-{
+void displayForward(NODE head) {
     NODE temp;
 
     printf("Forward: ");
 
     temp = head->rlink;
 
-    if (temp == head)
-    {
+    if (temp == head) {
         printf("List is empty");
     }
-    else
-    {
-        while (temp != head)
-        {
+    else {
+        while (temp != head) {
             printf("%d ", temp->data);
             temp = temp->rlink;
         }
@@ -120,23 +103,18 @@ void displayForward(NODE head)
     printf("\n");
 }
 
-/* Display backward */
-void displayBackward(NODE head)
-{
+void displayBackward(NODE head) {
     NODE temp;
 
     printf("Backward: ");
 
     temp = head->llink;
 
-    if (temp == head)
-    {
+    if (temp == head) {
         printf("List is empty");
     }
-    else
-    {
-        while (temp != head)
-        {
+    else {
+        while (temp != head) {
             printf("%d ", temp->data);
             temp = temp->llink;
         }
@@ -145,18 +123,14 @@ void displayBackward(NODE head)
     printf("\n");
 }
 
-/* Verify the links */
-int verify(NODE head)
-{
+int verify(NODE head) {
     NODE temp;
 
     temp = head;
 
-    do
-    {
+    do {
         if (temp != temp->llink->rlink ||
-            temp != temp->rlink->llink)
-        {
+            temp != temp->rlink->llink) {
             return 0;
         }
 
@@ -167,13 +141,10 @@ int verify(NODE head)
     return 1;
 }
 
-/* Search for a value */
-NODE search(NODE head, int value)
-{
+NODE search(NODE head, int value) {
     NODE temp = head->rlink;
 
-    while (temp != head)
-    {
+    while (temp != head) {
         if (temp->data == value)
             return temp;
 
@@ -183,13 +154,10 @@ NODE search(NODE head, int value)
     return NULL;
 }
 
-/* Delete all nodes */
-void deleteAll(NODE head)
-{
+void deleteAll(NODE head) {
     NODE temp;
 
-    while (head->rlink != head)
-    {
+    while (head->rlink != head) {
         temp = head->rlink;
         ddelete(head, temp);
     }
@@ -197,15 +165,13 @@ void deleteAll(NODE head)
     printf("All nodes deleted.\n");
 }
 
-int main()
-{
+int main() {
     NODE head, temp, newnode;
     int choice, value, after;
 
     head = createHead();
 
-    while (1)
-    {
+    while (1) {
         printf("\n--- Circular Doubly Linked List ---\n");
         printf("1. Insert at end\n");
         printf("2. Insert after a given value\n");
@@ -220,8 +186,7 @@ int main()
         printf("Enter your choice: ");
         scanf("%d", &choice);
 
-        switch (choice)
-        {
+        switch (choice) {
             case 1:
                 printf("Enter value: ");
                 scanf("%d", &value);
@@ -238,12 +203,10 @@ int main()
 
                 temp = search(head, after);
 
-                if (temp == NULL)
-                {
+                if (temp == NULL) {
                     printf("Value not found!\n");
                 }
-                else
-                {
+                else {
                     printf("Enter new value: ");
                     scanf("%d", &value);
 
@@ -263,8 +226,7 @@ int main()
                 if (temp == NULL){
                     printf("Value not found!\n");
                 }
-                else
-                {
+                else {
                     ddelete(head, temp);
                 }
                 break;
